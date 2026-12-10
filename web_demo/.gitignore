@@ -1,0 +1,15 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.env
+.env.*
+camera*.py.local
+check_cam.py
+output/
+models/
+*.pt
+*.onnx
+*.sqlite*
+*.mp4
+*.log

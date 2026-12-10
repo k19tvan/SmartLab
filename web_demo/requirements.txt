@@ -1,0 +1,7 @@
+# Install the Torch build suited to your hardware first.
+torch==2.6.0
+torchvision==0.21.0
+ultralytics-opencv-headless==8.4.208
+opencv-python-headless>=4.10,<6,!=4.13.0.90
+numpy>=1.26,<3
+tzdata>=2025.2
