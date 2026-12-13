@@ -1,6 +1,8 @@
 # SmartLab · Web demo
 
-Dashboard xem camera RTSP, đếm người bằng YOLO26x, phân tích lịch sử hiện diện và xem lại video trong 72 giờ. Giao diện tiếng Việt có ba tab **Camera trực tiếp**, **Phân tích hiện diện** và **Xem lại**. Mỗi người xem dùng chung một luồng suy luận.
+Dashboard xem camera RTSP, đếm người bằng YOLO26x, phân tích lịch sử hiện diện và xem lại video trong 7 ngày. Giao diện tiếng Việt có ba tab **Camera trực tiếp**, **Phân tích hiện diện** và **Xem lại**. Mỗi người xem dùng chung một luồng suy luận.
+
+Xem [hướng dẫn Compose và bàn giao TV1](../documentations/tv1/README.md) để chạy thử bằng camera mẫu.
 
 ## Cài đặt
 
@@ -74,7 +76,7 @@ Kiểm tra bằng `sudo nginx -t` rồi chạy `sudo systemctl reload nginx`. Ng
 
 - **Camera trực tiếp** hiển thị số người, khung nhận diện và trạng thái mô hình. Cấu hình mặc định dùng YOLO26x, kích thước suy luận 1280, ngưỡng 0,35 và tối đa 5 lần suy luận/giây.
 - **Phân tích hiện diện** lưu số đếm mỗi giây vào `output/camera_web/history.sqlite3`. Lịch sử số đếm được lưu độc lập với thời hạn của video.
-- **Xem lại** lưu video gốc không âm thanh thành MP4 khoảng 30 giây trong `output/camera_web/recordings/`. Chọn ngày giờ Việt Nam để xem. Đoạn mới xuất hiện sau khi ghi xong. Bộ ghi dọn các đoạn quá 72 giờ mỗi phút khi đang chạy. Với luồng 0,75 Mbps, cần khoảng 24 GB cho 3 ngày.
+- **Xem lại** lưu video gốc không âm thanh thành MP4 khoảng 30 giây trong `output/camera_web/recordings/`. Chọn ngày giờ Việt Nam để xem. Đoạn mới xuất hiện sau khi ghi xong. Bộ ghi dọn các đoạn quá 7 ngày mỗi phút khi đang chạy. Với luồng 0,75 Mbps, cần khoảng 56,7 GB cho 7 ngày.
 - **Kiểm tra** bằng `curl -fsS http://127.0.0.1:15044/api/status`. Trường `online` cho biết camera có khung hình mới, `inference_state` cho biết trạng thái đếm người. Dùng `curl -fsS http://127.0.0.1:15044/api/recordings` để kiểm tra các đoạn đã ghi.
 - **Chạy test** bằng `python -m unittest discover -s tests -v` từ thư mục `web_demo/`.
 

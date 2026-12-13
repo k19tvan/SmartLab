@@ -1,6 +1,8 @@
 import contextlib
 import io
 import json
+import tempfile
+from pathlib import Path
 import threading
 import time
 import unittest
@@ -128,6 +130,25 @@ class ViewerHTTPTests(unittest.TestCase):
         with urllib.request.urlopen(self.base + "/snapshot.jpg", timeout=2) as response:
             self.assertEqual(response.headers["Cache-Control"], "no-store")
             self.assertEqual(response.read(), self.camera.snapshot().jpeg)
+
+    def test_playback_ranges(self):
+        now = int(time.time() * 1000)
+        name = f"{now - 30000}-{now}.mp4"
+        url = self.base + "/recordings/" + name
+        with tempfile.TemporaryDirectory() as tmp, patch("src.recordings.ROOT", Path(tmp)):
+            (Path(tmp) / name).write_bytes(b"0123456789")
+            for span, expected in [("2-4", b"234"), ("-3", b"789"), ("8-", b"89")]:
+                req = urllib.request.Request(url, headers={"Range": "bytes=" + span})
+                with urllib.request.urlopen(req, timeout=2) as reply:
+                    self.assertEqual(reply.status, 206)
+                    self.assertEqual(reply.read(), expected)
+            for span in ("10-", "4-3", "-", "-0", "0-1,3-4"):
+                req = urllib.request.Request(url, headers={"Range": "bytes=" + span})
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(req, timeout=2)
+                self.assertEqual(error.exception.code, 416)
+                self.assertEqual(error.exception.headers["Content-Range"], "bytes */10")
+                error.exception.close()
 
     def test_two_stream_clients_reuse_the_same_inferred_jpeg(self):
         for _ in range(2):

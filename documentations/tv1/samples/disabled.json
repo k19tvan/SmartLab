@@ -1,0 +1,25 @@
+{
+  "online": true,
+  "camera_online": true,
+  "width": 640,
+  "height": 360,
+  "source_fps": 15,
+  "frames_published": 1,
+  "frame_age_seconds": 0.0,
+  "observed_at": "2026-11-30T16:00:00+07:00",
+  "raw_count": null,
+  "smoothed_count": null,
+  "inference_ms": null,
+  "inference_fps": null,
+  "inference_fps_limit": 5,
+  "inference_state": "disabled",
+  "median_window_seconds": 5,
+  "model": null,
+  "imgsz": null,
+  "confidence": null,
+  "history": {
+    "writer_status": "recording",
+    "last_commit_at": 1796058000.0,
+    "write_error": false
+  }
+}

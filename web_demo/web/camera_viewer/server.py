@@ -75,7 +75,24 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in STATIC_FILES:
             filename, mime = STATIC_FILES[path]
-            self.reply(200, mime, (self.server.static_root / filename).read_bytes())
+            try:
+                self.reply(200, mime, (self.server.static_root / filename).read_bytes())
+            except FileNotFoundError:
+                self.reply(404, "text/plain", b"Not found")
+        elif path in ("/livez", "/readyz"):
+            self.reply(200, "text/plain", b"ok")
+        elif path == "/metrics":
+            status = camera.status()
+            history = self.server.history
+            clips = recordings.clips(recordings.ROOT, time.time_ns() // 1000000)
+            metrics = {
+                "smartlab_camera_up": int(status["camera_online"]),
+                "smartlab_inference_error": int(status["inference_state"] == "error"),
+                "smartlab_history_last_commit_seconds": (history.last_commit_at or 0) if history else 0,
+                "smartlab_last_clip_end_seconds": clips[-1][1] / 1000 if clips else 0,
+            }
+            self.reply(200, "text/plain; version=0.0.4",
+                       "".join(f"{key} {value}\n" for key, value in metrics.items()).encode())
         elif path == "/api/recordings":
             self.reply(200, "application/json", json.dumps(
                 recordings.clips(recordings.ROOT, time.time_ns() // 1000000)).encode())

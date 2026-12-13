@@ -1,0 +1,44 @@
+name: smartlab-tv1
+services:
+  smartlab-web:
+    image: ${IMAGE_PREFIX:-local}/smartlab-web:${TAG:-dev}
+    build: {context: ., dockerfile: containers/web.Dockerfile}
+    ports: ["127.0.0.1:${WEB_PORT:-18080}:8080"]
+    depends_on: [smartlab-api, smartlab-core]
+  smartlab-api:
+    image: ${IMAGE_PREFIX:-local}/smartlab-api:${TAG:-dev}
+    build: {context: ., dockerfile: containers/api.Dockerfile}
+    environment:
+      CORE_URL: http://smartlab-core:5044
+      APP_ENV: staging
+      RELEASE: ${RELEASE:-dev-v1}
+      API_VERSION: ${API_VERSION:-v1}
+      STAGING_FORCE_500: ${STAGING_FORCE_500:-0}
+  smartlab-core:
+    image: ${IMAGE_PREFIX:-local}/smartlab-core:${TAG:-dev}
+    build: {context: ., dockerfile: containers/core.Dockerfile, target: staging}
+    environment: &camera
+      CAMERA_RTSP_URL: rtsp://mediamtx:8554/lab
+    volumes:
+      - history:/data/history
+      - videos:/app/output/camera_web/recordings:ro
+  smartlab-recorder:
+    image: &recorder_image ${IMAGE_PREFIX:-local}/smartlab-recorder:${TAG:-dev}
+    build: {context: ., dockerfile: containers/recorder.Dockerfile}
+    environment: *camera
+    restart: unless-stopped
+    volumes:
+      - videos:/app/output/camera_web/recordings
+  mediamtx:
+    image: bluenviron/mediamtx@sha256:0ba92abf69822b1932a4b6cabee2adc900bd29aaebea665004a8ab409e70de67
+    profiles: [sample]
+  sample:
+    image: *recorder_image
+    pull_policy: never
+    profiles: [sample]
+    depends_on: [mediamtx, smartlab-recorder]
+    restart: unless-stopped
+    command: [ffmpeg, -nostdin, -loglevel, error, -re, -f, lavfi, -i, "testsrc2=size=960x540:rate=15", -vcodec, libx264, -preset, ultrafast, -threads, "2", -g, "30", -pix_fmt, yuv420p, -f, rtsp, -rtsp_transport, tcp, "rtsp://mediamtx:8554/lab"]
+volumes:
+  history:
+  videos:

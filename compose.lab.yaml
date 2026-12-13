@@ -1,0 +1,29 @@
+# Use a separate project and no sample profile. Mount an existing local checkpoint.
+name: smartlab-lab
+services:
+  smartlab-api:
+    environment:
+      APP_ENV: lab
+  smartlab-core:
+    image: ${IMAGE_PREFIX:-local}/smartlab-core:${TAG:-dev}-gpu
+    build:
+      target: gpu
+    command: ["--gpu-uuid", "${GPU_UUID:?Provide an allocated GPU UUID}"]
+    environment:
+      CAMERA_RTSP_URL: ${CAMERA_RTSP_URL:?Provide the lab RTSP source}
+    volumes:
+      - type: bind
+        source: ${MODEL_PATH:?Provide the local yolo26x.pt path}
+        target: /app/models/yolo26x.pt
+        read_only: true
+        bind: {create_host_path: false}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_UUID}"]
+              capabilities: [gpu]
+  smartlab-recorder:
+    environment:
+      CAMERA_RTSP_URL: ${CAMERA_RTSP_URL:?Provide the lab RTSP source}

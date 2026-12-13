@@ -204,7 +204,9 @@ class LiveCamera:
 
     def _infer(self) -> None:
         try:
+            started = time.monotonic()
             self.detector.warmup()
+            print(f"Model load and warmup: {time.monotonic() - started:.3f}s", flush=True)
             with self.condition:
                 self.inference_state = "running"
             previous_sequence, next_run = -1, 0.0

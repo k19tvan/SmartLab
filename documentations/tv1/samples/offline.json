@@ -1,0 +1,25 @@
+{
+  "online": false,
+  "camera_online": false,
+  "width": 640,
+  "height": 360,
+  "source_fps": 15,
+  "frames_published": 1,
+  "frame_age_seconds": null,
+  "observed_at": null,
+  "raw_count": null,
+  "smoothed_count": null,
+  "inference_ms": null,
+  "inference_fps": null,
+  "inference_fps_limit": 5,
+  "inference_state": "running",
+  "median_window_seconds": 5,
+  "model": "YOLO26x",
+  "imgsz": 1280,
+  "confidence": 0.35,
+  "history": {
+    "writer_status": "recording",
+    "last_commit_at": 1796058000.0,
+    "write_error": false
+  }
+}
