@@ -1,10 +1,10 @@
 # SmartLab · Bàn giao ứng dụng của TV1
 
-[Kiến trúc và phụ thuộc](runtime.md) · [API và mẫu JSON](api-contract.md) · [Kết quả thử nghiệm](verification.md)
+[Kế hoạch 7 ngày](week.md) · [Kiến trúc và phụ thuộc](runtime.md) · [API và mẫu JSON](api-contract.md) · [Kết quả thử nghiệm](verification.md)
 
 ## Bàn giao cho nhóm
 
-TV1 đã kiểm tra APP-01 đến APP-12 trên môi trường thử. [Biên bản theo từng đầu việc](verification.md) ghi rõ kết quả, phạm vi và các khoảng trống dữ liệu khi khởi động lại. Nhóm chưa nghiệm thu tích hợp trên K3s.
+Theo kế hoạch 20 ngày, TV1 đã có sản phẩm cho APP-01 đến APP-12. [Đối chiếu hai kế hoạch và phần còn thiếu](verification.md#kiem-tra-lai). [Biên bản theo từng đầu việc](verification.md) ghi rõ kết quả, phạm vi và các khoảng trống dữ liệu khi khởi động lại. Nhóm chưa nghiệm thu tích hợp trên K3s.
 
 | Người nhận | Đầu vào đã có | Việc cần phối hợp để nghiệm thu |
 |---|---|---|
@@ -13,7 +13,7 @@ TV1 đã kiểm tra APP-01 đến APP-12 trên môi trường thử. [Biên bả
 | TV4 · Giám sát | [API, metric và mẫu JSON](api-contract.md), [kết quả đo](verification.md) | Chạy k6, kiểm tra số đo theo revision và phục hồi bản sao SQLite. |
 | TV1 · Tích hợp | [Kiểm tra liên tục](../../ops/tv1/continuity.py) | Khi có cụm, đối chiếu X-Release, UID pod, mẫu SQLite và clip trước/sau rollout. Script hiện dùng Docker Compose. |
 
-[Demo 4 phút](evidence/demo-4min.mp4) · [Clip dự phòng](evidence/playback-backup.mp4) · [Đổi phiên bản API](evidence/api-switch.png) · [Khởi động lại](evidence/restart.png)
+[Demo công khai 4 phút với video tổng hợp](evidence/demo-4min.mp4) · [Clip dự phòng](evidence/playback-backup.mp4) · [Đổi phiên bản API](evidence/api-switch.png) · [Khởi động lại](evidence/restart.png)
 
 ## Chạy thử trên máy có Docker Compose v2 trở lên
 
@@ -37,7 +37,7 @@ Dùng Python 3.11 trong môi trường riêng. Hai bộ test dùng mẫu JSON, f
 
 ```bash
 python -m pip install -r services/api/requirements.txt numpy==2.2.6 opencv-python-headless==4.12.0.88 tzdata
-python -m unittest services.api.test_main -v
+python -m unittest services.api.test_main ops.tv1.test_continuity -v
 (cd web_demo && python -m unittest discover -s tests -v)
 python ops/tv1/continuity.py smoke
 ```

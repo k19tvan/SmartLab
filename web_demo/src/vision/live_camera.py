@@ -112,6 +112,10 @@ class LiveCamera:
         with self.condition:
             self.connected = False
             self.latest = self.published = None
+            self._median = MovingMedian(5)
+            self._median_slot = -1
+            self._median_count = None
+            self._inference_times.clear()
             self.generation += 1
             self.condition.notify_all()
 

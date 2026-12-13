@@ -52,10 +52,39 @@ running / raw_count 0 / inference_ms 59.5 / inference_fps 5.3 (early sample)
 
 Trung bình 10 lần đọc trực tiếp đạt 4,93 FPS. Mẫu cửa sổ ngắn có thể vượt mức đặt 5 FPS. Kiểm tra Docker dùng riêng core GPU với checkpoint chỉ đọc, nối vào MediaMTX của project thử. Độ chính xác đếm người cần được đo riêng trên dữ liệu có nhãn. Dung lượng 7 ngày là ước tính theo bitrate, chưa thực hiện chạy bền 168 giờ.
 
-## Trình tự demo
+## Trình tự demo công khai với nguồn tổng hợp
 
 - 00:00–00:40 mở camera mẫu và sơ đồ các dịch vụ.
 - 00:40–01:40 xem lịch sử, phát lại, Range và thời gian lưu.
 - 01:40–02:20 so sánh v1, v2, mốc SQLite và clip.
 - 02:20–03:20 thử lỗi API, mất RTSP, phục hồi và restart.
 - 03:20–04:00 đọc kết quả GPU và bàn giao các thành viên.
+
+<a id="kiem-tra-lai"></a>
+## Kiểm tra lại theo hai bản kế hoạch
+
+Kết quả APP bên trên thuộc bản 20 ngày, chạy YOLO26x cục bộ. Tài liệu tổng quan và chi tiết 4 tuần mô tả một kiến trúc khác. FastAPI trong nhánh này chỉ đọc trạng thái core. API này không nhận ảnh để suy luận.
+
+| Mục trong kế hoạch 4 tuần | Kết quả đối chiếu mã nguồn | Còn thiếu nếu nhóm chọn YOLO qua URL |
+|---|---|---|
+| G1-TV1 | Một phần. Đã phân biệt 0 và null ở API trạng thái. | URL và đặc tả thật của bên cung cấp, quyền gửi ảnh, xác thực, định dạng ảnh, giới hạn tần suất, mẫu request/response thực và quy ước tọa độ. |
+| G2-TV1 | Một phần. Compose chạy không GPU với `--no-detect`. | Client HTTP ở core đọc `YOLO_API_URL`, chế độ không tải checkpoint, giới hạn tần suất, timeout, bỏ kết quả cũ và thử lại có giãn cách. |
+| G3-TV1 | Một phần. Đã kiểm tra các đường dẫn dữ liệu, probe, metric và lỗi mô hình cục bộ. | Kiểm tra timeout, JSON sai và phục hồi của dịch vụ YOLO. Lỗi 500 của API đọc trạng thái chưa kiểm tra được các ca này. |
+| G4-TV1 | Một phần. Đã có hướng dẫn và thử triển khai riêng web trên Compose. | PR chỉ thay nhãn web, thử tắt rồi bật dịch vụ YOLO và xác minh ghi hình xuyên suốt. |
+
+Chưa có bằng chứng cả nhóm nghiệm thu sáu mốc. Các hạng mục cần ghép gồm hợp đồng chung, ECR và Helm, triển khai staging, canary có tải, rollback và khôi phục, cuối cùng là diễn tập bảo vệ. Thông tin trên repo chứng minh đã chia sẻ tài liệu, chưa xác nhận từng thành viên đã tích hợp.
+
+### Kết quả chạy lại
+
+- Bốn image Compose build thành công. Probe live, ready và metrics của API cùng core đều trả 200. Thay riêng API v1 bằng v2, SQLite tăng từ 36 lên 74 mẫu trong 38 giây. Không khuyết giây nào trong khoảng này. Bản lỗi trả 500 kèm X-Release audit-bad.
+- Ngắt nguồn mẫu làm data_quality chuyển sang offline. Vẫn đọc được MP4 cũ, nguồn hoạt động trở lại thì có clip mới. Lần restart này có thêm 55 mẫu trong 56 giây, thiếu 1 giây. SQL kiểm tra không phát hiện timestamp trùng, quick_check trả ok.
+- Tái hiện lỗi trung vị cũ khi nối lại trong cùng giây. Core đã xóa bộ nhớ trung vị và FPS khi ngắt kết nối. Bổ sung test lỗi suy luận sau một lần đếm thành công. Phép kiểm tra liên tục dùng số mẫu trong khoảng đo, tránh trường hợp nhập dữ liệu cũ che mất khoảng trống.
+- Đã chạy 37 test gồm 32 test core, 4 test API và 1 test phép đo liên tục ở local và Docker. Kết quả 34 test ở phần trên là lần chạy trước khi bổ sung ba ca.
+- Bản quay nội bộ dùng giao diện thật, lịch sử và bản ghi phòng lab. Phần so sánh v2 đọc cùng nguồn qua tiến trình thử riêng. Không đưa hình ảnh lab vào kho công khai. Cần phân biệt thời gian do máy chủ ghi với dấu giờ trên ảnh camera.
+
+### Thử bằng tệp H.264 và thay riêng web
+
+- Dùng tệp H.264 tổng hợp 960 × 540 dài 30 giây phát lặp qua MediaMTX từ một container thử độc lập. Xác nhận hai kết nối đọc RTSP TCP. Khi đổi API, số mẫu tăng từ 343 lên 381 trong 38 giây. ID và thời điểm khởi động core và recorder không đổi. Đọc được clip cũ, có clip mới và không thiếu mẫu trong khoảng đo.
+- Trên nguồn thử, thay nhãn `Vision Console` bằng `Web v2`. Chỉ build và thay `smartlab-web`. HTML trả nhãn mới, API vẫn trả release `audit-check`. Số mẫu tăng từ 429 lên 468 trong 39 giây. Mốc cuối clip tăng 30 giây. ID và StartedAt của cả core và recorder giữ nguyên. Đây là phép thử ở Compose, chưa xác minh pipeline lọc thay đổi theo đường dẫn.
+
+Xem [lịch tích hợp 7 ngày](week.md) để ghép những phần còn lại với nhóm.

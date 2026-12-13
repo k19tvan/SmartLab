@@ -81,7 +81,8 @@ def compare(old, new, restart):
     start, end = old["sample"], new["sample"] + 1
     assert read(f"/api/history/rows?start={start}&end={start + 1}")["rows"][0]["ts"] == start
     summary = read(f"/api/history?start={start}&end={end}")
-    missing = new["sample"] - start - (new["samples"] - old["samples"])
+    # Imports outside this interval can increase the global sample count.
+    missing = end - start - summary["summary"]["recorded_seconds"]
     print("Missing seconds:", missing)
     assert summary["points"] and missing >= 0 and (restart or missing == 0)
 

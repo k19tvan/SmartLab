@@ -63,6 +63,34 @@ class LiveCameraTests(unittest.TestCase):
         self.assertTrue(source.publish(current, detection(1)))
         self.assertEqual(source.status()["raw_count"], 1)
 
+    def test_reconnect_starts_fresh_median_and_fps(self):
+        source = camera()
+        image = np.zeros((240, 320, 3), dtype=np.uint8)
+        with patch("src.vision.live_camera.time.monotonic", return_value=source._started + 0.1):
+            source.publish(source.receive(image), detection(3))
+            source.disconnected()
+            source.publish(source.receive(image), detection(0))
+            status = source.status()
+            self.assertEqual(status["smoothed_count"], 0)
+            self.assertIsNone(status["inference_fps"])
+
+    def test_inference_fails_after_successful_count(self):
+        source = camera()
+        image = np.zeros((240, 320, 3), dtype=np.uint8)
+        source.publish(source.receive(image), detection(3))
+        source.receive(image)
+        source.detector.detect.side_effect = RuntimeError("inference failed")
+        with contextlib.redirect_stdout(io.StringIO()):
+            source._infer()
+        source.detector.detect.assert_called_once()
+        self.assertIsNone(source.snapshot())
+        self.assertTrue(source.publish(source.receive(image)))
+        status = source.status()
+        self.assertTrue(status["online"])
+        self.assertEqual(status["inference_state"], "error")
+        self.assertIsNone(status["raw_count"])
+        self.assertIsNone(status["smoothed_count"])
+
     def test_median_samples_once_per_second_despite_faster_inference(self):
         source = camera()
         start = time.monotonic()
