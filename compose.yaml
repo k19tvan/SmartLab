@@ -3,13 +3,13 @@ services:
   smartlab-web:
     image: ${IMAGE_PREFIX:-local}/smartlab-web:${TAG:-dev}
     build: {context: ., dockerfile: containers/web.Dockerfile}
-    ports: ["127.0.0.1:${WEB_PORT:-18080}:8080"]
+    ports: ["127.0.0.1:7474:8080"]
     depends_on: [smartlab-api, smartlab-core]
   smartlab-api:
     image: ${IMAGE_PREFIX:-local}/smartlab-api:${TAG:-dev}
     build: {context: ., dockerfile: containers/api.Dockerfile}
     environment:
-      CORE_URL: http://smartlab-core:5044
+      CORE_URL: http://smartlab-core:7474
       APP_ENV: staging
       RELEASE: ${RELEASE:-dev-v1}
       API_VERSION: ${API_VERSION:-v1}

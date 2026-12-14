@@ -249,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=5044)
+    parser.add_argument("--port", type=int, default=7474)
     parser.add_argument("--camera-config", type=Path)
     parser.add_argument("--gpu-uuid", action="append", help="Allowed compatible GPU UUID; may be repeated")
     parser.add_argument("--inference-fps", type=float, default=5)

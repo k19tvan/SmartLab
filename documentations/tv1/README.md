@@ -21,13 +21,12 @@ Từ gốc repo, mở một shell riêng cho staging. Cần Docker có quyền t
 
 ```bash
 export COMPOSE_PROFILES=sample
-export WEB_PORT=18080
 docker compose up -d --build
 docker compose ps
-curl -i "http://127.0.0.1:$WEB_PORT/api/status"
+curl -i "http://127.0.0.1:7474/api/status"
 ```
 
-Mở [dashboard](http://127.0.0.1:18080). Cổng host chỉ nghe ở loopback. Chạy từ xa thì chuyển tiếp cổng qua SSH. FFmpeg phát H.264 động 960×540, 15 FPS tới MediaMTX bằng RTSP TCP. Core xem hình với `--no-detect`. Đợi khoảng 45 giây để có đoạn video đầu tiên. Màn hình hiện dấu gạch ngang và CSV để trống số đếm. Cần quan sát người thật thì chuyển sang cấu hình GPU bên dưới.
+Mở [dashboard](http://127.0.0.1:7474). Cổng host chỉ nghe ở loopback. Chạy từ xa thì chuyển tiếp cổng qua SSH. FFmpeg phát H.264 động 960×540, 15 FPS tới MediaMTX bằng RTSP TCP. Core xem hình với `--no-detect`. Đợi khoảng 45 giây để có đoạn video đầu tiên. Màn hình hiện dấu gạch ngang và CSV để trống số đếm. Cần quan sát người thật thì chuyển sang cấu hình GPU bên dưới.
 
 Trên server có quy tắc đặt tên container, trước khi khởi động cần đặt `IMAGE_PREFIX` bằng tài khoản Docker và `COMPOSE_PROJECT_NAME` bằng tên duy nhất có dạng `<owner>-<project>`. Đặt `TAG` riêng để không ghi đè image đang dùng. Nếu Docker chưa có image dùng chung của sample, chạy `docker compose build` trước khi chạy `up`.
 
@@ -53,7 +52,7 @@ sleep 40
 python ops/tv1/continuity.py after /tmp/smartlab-v1.json
 API_VERSION=v2 RELEASE=staging-bad STAGING_FORCE_500=1 docker compose up -d --no-deps smartlab-api
 sleep 7
-curl -i "http://127.0.0.1:$WEB_PORT/api/status"
+curl -i "http://127.0.0.1:7474/api/status"
 docker compose exec -T smartlab-api python -c 'import httpx; print(httpx.get("http://localhost:8000/metrics").text)'
 API_VERSION=v2 RELEASE=demo-v2 docker compose up -d --no-deps smartlab-api
 ```
@@ -88,11 +87,10 @@ docker compose down
 
 ## Lab có GPU
 
-Dùng shell và project khác, không bật profile sample. Chuẩn bị NVIDIA Container Toolkit, checkpoint YOLO26x có sẵn, GPU cấp riêng hoặc có khóa điều phối từ host. Hệ thống cần ít nhất 6.144 MiB VRAM trống ở cả ba lần đo cách nhau hai giây, gồm 4.096 MiB dự kiến và 2.048 MiB dự phòng. Khóa trong container không thay được khóa host nếu dùng chung GPU. Không tự thử lại khi CUDA OOM. Chỉ cấp một UUID được phép.
+Dùng shell và project khác, không bật profile sample. Staging và lab cùng dùng cổng 7474. Chạy chúng trên hai máy riêng hoặc lần lượt trên máy thử. Nếu Nginx đang phục vụ lab trên 7474, hãy dùng máy thử riêng. Chuẩn bị NVIDIA Container Toolkit, checkpoint YOLO26x có sẵn, GPU cấp riêng hoặc có khóa điều phối từ host. Hệ thống cần ít nhất 6.144 MiB VRAM trống ở cả ba lần đo cách nhau hai giây, gồm 4.096 MiB dự kiến và 2.048 MiB dự phòng. Khóa trong container không thay được khóa host nếu dùng chung GPU. Không tự thử lại khi CUDA OOM. Chỉ cấp một UUID được phép.
 
 ```bash
 unset COMPOSE_PROFILES STAGING_FORCE_500
-export WEB_PORT=18081
 export MODEL_PATH=/path/to/yolo26x.pt
 export GPU_UUID=GPU-REPLACE_WITH_ALLOCATED_UUID
 read -rs -p 'RTSP URL ' CAMERA_RTSP_URL

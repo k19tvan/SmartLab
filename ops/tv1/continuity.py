@@ -3,14 +3,13 @@ import argparse
 import csv
 import io
 import json
-import os
 import subprocess
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
-BASE = "http://127.0.0.1:" + os.getenv("WEB_PORT", "18080")
+BASE = "http://127.0.0.1:7474"
 
 
 def get(path, **headers):

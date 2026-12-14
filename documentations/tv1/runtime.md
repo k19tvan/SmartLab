@@ -18,11 +18,13 @@ Thay đổi cách trả trạng thái trước đây có thể buộc tiến tr�
 
 ## Bản Compose
 
+Chỉ web công bố cổng `127.0.0.1:7474` trên máy thử. Core dùng `smartlab-core:7474` trong mạng riêng của container. Không gán hostPort cho core trên K3s.
+
 ```mermaid
 flowchart LR
   U[Trình duyệt] --> W[Nginx 8080]
   W -->|/api/status| A[FastAPI 8000]
-  A -->|HTTP nội bộ| C[Core 5044]
+  A -->|HTTP nội bộ| C[Core 7474]
   W -->|MJPEG, JPEG, CSV, MP4, lịch sử| C
   F[FFmpeg testsrc2] --> M[MediaMTX RTSP]
   M --> C
@@ -51,7 +53,7 @@ flowchart LR
   T -->|UI| W[web 8080]
   T -->|GET /api/status| S[stable / canary]
   S --> A[api 8000]
-  A -->|GET /api/status nội bộ| C[core 5044]
+  A -->|GET /api/status nội bộ| C[core 7474]
   T -->|MJPEG, ảnh, lịch sử, MP4| C
   Camera[RTSP thật hoặc MediaMTX] --> C
   Camera --> R[recorder]
@@ -67,7 +69,7 @@ flowchart LR
 | Đường dẫn từ trình duyệt | Đích |
 |---|---|
 | `/api/status` | Compose tới `smartlab-api:8000`. K3s tới hai Service `api-stable`, `api-canary` của cùng một Rollout. |
-| `/api/history` và các đường dẫn con, `/api/recordings`, `/recordings/*`, `/snapshot.jpg`, `/stream.mjpg` | `smartlab-core:5044` |
+| `/api/history` và các đường dẫn con, `/api/recordings`, `/recordings/*`, `/snapshot.jpg`, `/stream.mjpg` | `smartlab-core:7474` |
 | `/` và file giao diện | `smartlab-web:8080` |
 
 API gọi thẳng DNS của core. Không gọi ngược URL Traefik vì sẽ tạo vòng lặp. Khi thử API v2, chỉ image API đổi digest. TV1 ghi lại thời gian chạy hoặc UID của core và recorder cùng mốc clip và mẫu SQLite trước/sau để chứng minh tính liên tục.
@@ -79,8 +81,8 @@ Build context là gốc repo ứng dụng. Dockerfile đặt dưới `containers
 | Image / Dockerfile | Lệnh chạy | Cấu hình và dữ liệu |
 |---|---|---|
 | `smartlab-web` · `web.Dockerfile` | `nginx -g 'daemon off;'` trên 8080 | Chỉ HTML, CSS, JS và assets trong `web_demo/web/camera_viewer/`. Không mount dữ liệu camera. |
-| `smartlab-api` · `api.Dockerfile` | `uvicorn services.api.main:app --host 0.0.0.0 --port 8000` | `CORE_URL=http://smartlab-core:5044`, `RELEASE=<git-sha>`, `APP_ENV=staging\|lab`, `API_VERSION=v1/v2`, `STAGING_FORCE_500=0/1`. Không có khóa camera hay quyền ghi. |
-| `smartlab-core` · `core.Dockerfile` | `python -m web.camera_viewer.server --host 0.0.0.0 --port 5044 --runtime-dir /data/history --no-detect` | `CAMERA_RTSP_URL`. Lab thay `--no-detect` bằng `--gpu-uuid <UUID-được-cấp>`, mount checkpoint chỉ đọc ở `/app/models/yolo26x.pt`. |
+| `smartlab-api` · `api.Dockerfile` | `uvicorn services.api.main:app --host 0.0.0.0 --port 8000` | `CORE_URL=http://smartlab-core:7474`, `RELEASE=<git-sha>`, `APP_ENV=staging\|lab`, `API_VERSION=v1/v2`, `STAGING_FORCE_500=0/1`. Không có khóa camera hay quyền ghi. |
+| `smartlab-core` · `core.Dockerfile` | `python -m web.camera_viewer.server --host 0.0.0.0 --port 7474 --runtime-dir /data/history --no-detect` | `CAMERA_RTSP_URL`. Lab thay `--no-detect` bằng `--gpu-uuid <UUID-được-cấp>`, mount checkpoint chỉ đọc ở `/app/models/yolo26x.pt`. |
 | `smartlab-recorder` · `recorder.Dockerfile` | `python -m src.recordings` | `CAMERA_RTSP_URL`. Có FFmpeg, chạy nền, không mở cổng HTTP. |
 
 Compose staging dùng Python 3.11, OpenCV headless 4.12.0.88, NumPy 2.2.6, recorder FFmpeg 7.1.6 và Nginx 1.31.3 trong lần kiểm tra. Ảnh nền slim và alpine có thể thay đổi, TV2 lưu digest khi phát hành. Lab thêm Torch 2.6.0 cu124, torchvision 0.21.0 và Ultralytics headless 8.4.208. Phiên bản tham chiếu đo trên server demo ngày 13/12/2026 là Python 3.12.3, Torch 2.6.0+cu124, CUDA runtime của Torch 12.4 và FFmpeg 6.1.1. Chỉ core lab cần GPU cho lựa chọn YOLO cục bộ. Staging phải chạy được khi không có GPU. URL RTSP cấp từ Secret cho core và recorder. Với repo GitHub, cả hai đọc biến môi trường. Trong checkout lab cũ, recorder còn đọc file cấu hình ngoài repo.
