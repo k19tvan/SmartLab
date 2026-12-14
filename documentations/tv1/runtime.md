@@ -106,7 +106,7 @@ Volume Compose `history` và `videos` tương ứng với hai PVC trên. Core c�
 
 | Nhu cầu | Chế độ | Nơi xử lý hình ảnh |
 |---|---|---|
-| Xem nhanh bằng trình duyệt | `/camera/` trên máy chủ HTTPS đã cấp quyền | Lab. Trang [chỉ xem](../../ops/tv1/camera/index.html) nhận một JPEG đã chú thích mỗi giây, tạm dừng khi ẩn tab. |
+| Xem nhanh bằng trình duyệt | `/camera/` trên máy chủ HTTPS đã cấp quyền | Lab. Trang [chỉ xem](../../ops/tv1/camera/index.html) nhận JPEG đã chú thích ở mức 1, 2 hoặc 5 FPS. Mặc định 2 FPS, tự giảm về 1 FPS khi nhận HTTP 429 và tạm dừng khi ẩn tab. |
 | Dùng giao diện SmartLab trên VM không có đường tới camera | `compose.edge.yaml` độc lập | Lab xử lý camera, YOLO, lịch sử và MP4. VM chạy web, API và một proxy chỉ đọc. |
 | Nguồn RTSP hoặc video mẫu có sẵn tại VM | `compose.yaml` cùng `compose.yolo.yaml` | Core trên VM gửi JPEG tới YOLO26x và ghi lịch sử. Recorder ghi video tại VM. |
 

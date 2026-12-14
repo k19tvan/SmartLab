@@ -29,11 +29,13 @@ footer{padding:16px 0}
 strong{display:block;font-size:17px}
 small{display:block;color:#a4b7cb;font-size:13px;font-variant-numeric:tabular-nums}
 nav{display:flex;gap:8px}
-button{font:inherit;font-weight:700;gap:8px;cursor:pointer;color:inherit;border:1px solid #34435a;background:#101b2c;padding:0 14px;height:44px;border-radius:9px}
-button:hover,button:focus-visible{color:#4de0ed;border-color:currentColor}
-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+button,select{font:inherit;font-weight:700;gap:8px;cursor:pointer;color:inherit;border:1px solid #34435a;background:#101b2c;padding:0 14px;height:44px;border-radius:9px}
+select{padding:0 8px}
+:is(button,select):is(:hover,:focus-visible){color:#4de0ed;border-color:currentColor}
+:is(button,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 #full{position:absolute;bottom:10%;right:12px;background:#080e18d9;padding:0 11px}
 @media(max-width:640px){header{padding:16px 0}h1{font-size:20px}body{font-size:13px}strong{font-size:15px}small{font-size:12px}button{padding:0 11px}#full{height:36px;bottom:14%}}
+@media(max-width:430px){footer{align-items:stretch;flex-direction:column}nav>*{flex:1;justify-content:center;text-align:center}}
 </style>
 </head>
 <body>
@@ -50,8 +52,13 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     </button>
   </section>
   <footer>
-    <div><strong>Camera phòng lab</strong><small id="time">Cập nhật mỗi giây</small></div>
+    <div><strong>Camera phòng lab</strong><small id="time">Đang chờ ảnh mới</small></div>
     <nav aria-label="Điều khiển camera">
+      <select id="fps" aria-label="Tốc độ cập nhật hình ảnh" title="Số khung hình tối đa mỗi giây">
+        <option value="1">1 FPS</option>
+        <option value="2" selected>2 FPS</option>
+        <option value="5">5 FPS</option>
+      </select>
       <button id="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg><span>Tạm dừng</span></button>
     </nav>
   </footer>
@@ -61,7 +68,7 @@ const $ = id => document.getElementById(id);
 const panel = document.querySelector('section');
 const image = document.querySelector('img');
 const clock = new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Ho_Chi_Minh',timeStyle:'medium'});
-let paused = false, timer, pending, delay = 1000;
+let paused = false, timer, pending, retry = 0;
 
 function display(label, message = '') {
   $('state').textContent = label;
@@ -70,11 +77,13 @@ function display(label, message = '') {
   $('notice').textContent = message;
 }
 async function refresh() {
+  const started = performance.now();
   const request = pending = new AbortController();
   const timeout = setTimeout(() => request.abort(), 5000);
   let url;
   try {
     const r = await fetch('frame.jpg', {cache:'no-store', signal:request.signal, redirect:'error'});
+    if (r.status === 429) $('fps').value = '1';
     if (!r.ok || !r.headers.get('content-type')?.startsWith('image/jpeg')) throw Error();
     const decoded = new Image();
     decoded.src = url = URL.createObjectURL(await r.blob());
@@ -85,18 +94,21 @@ async function refresh() {
     url = null;
     if (previous) URL.revokeObjectURL(previous);
     image.hidden = false;
-    delay = 1000;
+    retry = 0;
     $('time').textContent = 'Nhận ảnh lúc ' + clock.format(new Date()) + ' (VN)';
     display('Trực tiếp');
   } catch {
     if (pending !== request) return;
     image.hidden = true;
-    delay = Math.min(15000, delay * 2);
+    retry = Math.min(15000, retry ? retry * 2 : 2000);
     display('Mất kết nối', 'Chưa nhận được ảnh mới. Hệ thống sẽ tự kết nối lại.');
   } finally {
     clearTimeout(timeout);
     if (url) URL.revokeObjectURL(url);
-    if (pending === request) timer = setTimeout(refresh, delay);
+    if (pending === request) {
+      const interval = 1000 / Number($('fps').value);
+      timer = setTimeout(refresh, retry || Math.max(0, interval - (performance.now() - started)));
+    }
   }
 }
 function update() {
