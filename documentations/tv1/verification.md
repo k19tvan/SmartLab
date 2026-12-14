@@ -68,8 +68,8 @@ Kết quả APP bên trên thuộc bản 20 ngày, chạy YOLO26x cục bộ. T�
 | Mục trong kế hoạch 4 tuần | Kết quả đối chiếu mã nguồn | Còn thiếu nếu nhóm chọn YOLO qua URL |
 |---|---|---|
 | G1-TV1 | Một phần. Đã phân biệt 0 và null ở API trạng thái. | URL và đặc tả thật của bên cung cấp, quyền gửi ảnh, xác thực, định dạng ảnh, giới hạn tần suất, mẫu request/response thực và quy ước tọa độ. |
-| G2-TV1 | Một phần. Compose chạy không GPU với `--no-detect`. | Client HTTP ở core đọc `YOLO_API_URL`, chế độ không tải checkpoint, giới hạn tần suất, timeout, bỏ kết quả cũ và thử lại có giãn cách. |
-| G3-TV1 | Một phần. Đã kiểm tra các đường dẫn dữ liệu, probe, metric và lỗi mô hình cục bộ. | Kiểm tra timeout, JSON sai và phục hồi của dịch vụ YOLO. Lỗi 500 của API đọc trạng thái chưa kiểm tra được các ca này. |
+| G2-TV1 | Đã thử core CPU, JPEG thật và YOLO26x qua HTTP tại lab. Có giới hạn tần suất, thời gian chờ và loại bỏ ảnh cũ. | [Thử lại từ Pod đích](runtime.md#tích-hợp-từ-xa-trên-máy-không-có-gpu) với Secret và đường mạng được cấp. |
+| G3-TV1 | [Kiểm thử tự động](../../web_demo/tests/test_remote_yolo.py) cho thời gian chờ, phản hồi không hợp lệ, HTTP 429, chuyển hướng và phục hồi. | Đo ảnh hưởng khi mất dịch vụ trên staging, đối chiếu cảnh báo và độ liên tục của recorder. |
 | G4-TV1 | Một phần. Đã có hướng dẫn và thử triển khai riêng web trên Compose. | PR chỉ thay nhãn web, thử tắt rồi bật dịch vụ YOLO và xác minh ghi hình xuyên suốt. |
 
 Chưa có bằng chứng cả nhóm nghiệm thu sáu mốc. Các hạng mục cần ghép gồm hợp đồng chung, ECR và Helm, triển khai staging, canary có tải, rollback và khôi phục, cuối cùng là diễn tập bảo vệ. Thông tin trên repo chứng minh đã chia sẻ tài liệu, chưa xác nhận từng thành viên đã tích hợp.

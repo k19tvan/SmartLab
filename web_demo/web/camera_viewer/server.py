@@ -21,6 +21,7 @@ os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
 from src.gpu import now, reserve_gpu, write_json
 from src.vision.detector import PersonDetector
 from src.vision.live_camera import LiveCamera
+from src.vision.remote_yolo import RemoteYOLO
 from src.vision.camera import camera_url
 
 
@@ -251,14 +252,16 @@ def main():
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=7474)
     parser.add_argument("--camera-config", type=Path)
-    parser.add_argument("--gpu-uuid", action="append", help="Allowed compatible GPU UUID; may be repeated")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--gpu-uuid", action="append", help="Allowed compatible GPU UUID; may be repeated")
     parser.add_argument("--inference-fps", type=float, default=5)
-    parser.add_argument("--no-detect", action="store_true", help="Raw camera viewing without reserving a GPU")
+    mode.add_argument("--no-detect", action="store_true", help="Raw camera viewing without reserving a GPU")
+    mode.add_argument("--remote-yolo", action="store_true", help="Send frames to YOLO_API_URL")
     parser.add_argument("--runtime-dir", type=Path, default=Path("output/camera_web"))
     parser.add_argument("--static-dir", type=Path, help="Optional local copy of UI assets, independent of shared storage")
     args = parser.parse_args()
-    if not args.no_detect and not args.gpu_uuid:
-        parser.error("GPU inference requires --gpu-uuid; use --no-detect for raw viewing")
+    if args.remote_yolo and args.inference_fps > 5:
+        parser.error("Remote inference is limited to 5 FPS")
     if not 0 < args.inference_fps <= 10:
         parser.error("--inference-fps must be in (0, 10]")
     args.runtime_dir.mkdir(parents=True, exist_ok=True)
@@ -268,7 +271,10 @@ def main():
     try:
         url = camera_url(config=args.camera_config)
         detector = None
-        if not args.no_detect:
+        if args.remote_yolo:
+            detector = RemoteYOLO.from_env()
+            record.update(model="YOLO26x", inference_mode="remote")
+        elif args.gpu_uuid:
             gpu, gpu_lock, samples = reserve_gpu(args.gpu_uuid, 4096 + 2048)
             if gpu is None:
                 raise RuntimeError("No allowed GPU currently meets the memory budget or is unlocked")

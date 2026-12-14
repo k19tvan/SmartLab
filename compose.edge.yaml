@@ -1,0 +1,24 @@
+# Run independently from compose.yaml. The lab retains the camera, GPU and storage.
+name: smartlab-edge
+services:
+  smartlab-web:
+    extends: {file: compose.yaml, service: smartlab-web}
+  smartlab-api:
+    extends: {file: compose.yaml, service: smartlab-api}
+    environment:
+      APP_ENV: lab
+  smartlab-core:
+    image: nginx:alpine
+    user: "${EDGE_UID:?Set to the SSH socket owner UID}:${EDGE_GID:?Set to the SSH socket owner GID}"
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp"]
+    volumes:
+      - ./containers/edge.conf:/etc/nginx/nginx.conf:ro
+      - type: bind
+        source: ${EDGE_SOCKET_DIR:?Set the absolute path of the private SSH socket directory}
+        target: /run/edge
+        read_only: true
+        bind: {create_host_path: false}

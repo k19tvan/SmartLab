@@ -4,6 +4,8 @@
 
 ## Bàn giao cho nhóm
 
+[Hướng dẫn triển khai từ xa](runtime.md#tích-hợp-từ-xa-trên-máy-không-có-gpu) phân biệt chế độ xem từ lab qua SSH và chế độ core gửi ảnh tới API YOLO26x. Chỉ dùng nguồn dữ liệu được phép cho từng môi trường.
+
 Theo kế hoạch 20 ngày, TV1 đã có sản phẩm cho APP-01 đến APP-12. [Đối chiếu hai kế hoạch và phần còn thiếu](verification.md#kiem-tra-lai). [Biên bản theo từng đầu việc](verification.md) ghi rõ kết quả, phạm vi và các khoảng trống dữ liệu khi khởi động lại. Nhóm chưa nghiệm thu tích hợp trên K3s.
 
 | Người nhận | Đầu vào đã có | Việc cần phối hợp để nghiệm thu |

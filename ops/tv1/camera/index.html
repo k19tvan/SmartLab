@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e18">
+<title>SmartLab — Camera phòng lab</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Manrope;src:url("manrope.ttf") format("truetype");font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#080e18;color:#edf5ff;font:500 15px/1.5 Manrope,system-ui,sans-serif;color-scheme:dark}
+main{width:min(1200px,94vw,calc((100svh - 155px) * 1.77));min-width:min(94vw,620px);margin:auto}
+header,footer,button,#state,h1{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+header{padding:22px 0 16px}
+h1{gap:12px;margin:0;font-size:24px;letter-spacing:-1px;font-weight:800}
+svg{height:1.35em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1 svg{color:#4de0ed}
+#state{gap:8px;font-weight:700;color:#a4b7cb}
+#state:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#state[data-live=true]{color:#64ecc8}
+section{position:relative;aspect-ratio:1280/724;background:#030609;border:1px solid #28374c;border-radius:12px;overflow:hidden}
+section:fullscreen{border:0;border-radius:0;background:black}
+img{display:block;width:100%;height:100%;object-fit:contain}
+[hidden]{display:none!important}
+#notice{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:18px;color:#c2d0df;background:#080e18ad}
+footer{padding:16px 0}
+strong{display:block;font-size:17px}
+small{display:block;color:#a4b7cb;font-size:13px;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:8px}
+button{font:inherit;font-weight:700;gap:8px;cursor:pointer;color:inherit;border:1px solid #34435a;background:#101b2c;padding:0 14px;height:44px;border-radius:9px}
+button:hover,button:focus-visible{color:#4de0ed;border-color:currentColor}
+button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#full{position:absolute;bottom:10%;right:12px;background:#080e18d9;padding:0 11px}
+@media(max-width:640px){header{padding:16px 0}h1{font-size:20px}body{font-size:13px}strong{font-size:15px}small{font-size:12px}button{padding:0 11px}#full{height:36px;bottom:14%}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 11V6h6m14 0h6v5m0 10v5h-6M9 26H3v-5"/><circle cx="16" cy="16" r="7"/><circle cx="16" cy="16" r="2"/></svg>SmartLab</h1>
+    <span id="state" role="status">Đang kết nối</span>
+  </header>
+  <section aria-label="Camera phòng lab">
+    <img alt="Hình ảnh camera phòng lab có kết quả nhận diện người" hidden>
+    <div id="notice">Đang nhận hình ảnh…</div>
+    <button id="full" aria-label="Toàn màn hình" title="Toàn màn hình" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+    </button>
+  </section>
+  <footer>
+    <div><strong>Camera phòng lab</strong><small id="time">Cập nhật mỗi giây</small></div>
+    <nav aria-label="Điều khiển camera">
+      <button id="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg><span>Tạm dừng</span></button>
+    </nav>
+  </footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const panel = document.querySelector('section');
+const image = document.querySelector('img');
+const clock = new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Ho_Chi_Minh',timeStyle:'medium'});
+let paused = false, timer, pending, delay = 1000;
+
+function display(label, message = '') {
+  $('state').textContent = label;
+  $('state').dataset.live = String(!message);
+  $('notice').hidden = !message;
+  $('notice').textContent = message;
+}
+async function refresh() {
+  const request = pending = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 5000);
+  let url;
+  try {
+    const r = await fetch('frame.jpg', {cache:'no-store', signal:request.signal, redirect:'error'});
+    if (!r.ok || !r.headers.get('content-type')?.startsWith('image/jpeg')) throw Error();
+    const decoded = new Image();
+    decoded.src = url = URL.createObjectURL(await r.blob());
+    await decoded.decode();
+    if (pending !== request) return;
+    const previous = image.src;
+    image.src = url;
+    url = null;
+    if (previous) URL.revokeObjectURL(previous);
+    image.hidden = false;
+    delay = 1000;
+    $('time').textContent = 'Nhận ảnh lúc ' + clock.format(new Date()) + ' (VN)';
+    display('Trực tiếp');
+  } catch {
+    if (pending !== request) return;
+    image.hidden = true;
+    delay = Math.min(15000, delay * 2);
+    display('Mất kết nối', 'Chưa nhận được ảnh mới. Hệ thống sẽ tự kết nối lại.');
+  } finally {
+    clearTimeout(timeout);
+    if (url) URL.revokeObjectURL(url);
+    if (pending === request) timer = setTimeout(refresh, delay);
+  }
+}
+function update() {
+  clearTimeout(timer);
+  pending?.abort();
+  pending = null;
+  if (paused || document.hidden) {
+    display('Tạm dừng', 'Hình ảnh đang tạm dừng');
+    return;
+  }
+  display('Đang kết nối', 'Đang nhận hình ảnh…');
+  refresh();
+}
+$('pause').onclick = () => {
+  paused = !paused;
+  $('pause').querySelector('span').textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+  $('pause').querySelector('path').setAttribute('d', paused ? 'M6 4v16l14-8z' : 'M8 5v14m8-14v14');
+  update();
+};
+$('full').hidden = !document.fullscreenEnabled;
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : panel.requestFullscreen();
+document.onfullscreenchange = () => {
+  $('full').title = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  $('full').setAttribute('aria-label', $('full').title);
+};
+document.addEventListener('visibilitychange', update);
+update();
+</script>
+</body>
+</html>

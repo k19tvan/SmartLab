@@ -13,6 +13,7 @@ import numpy as np
 
 from src.common import TIMEZONE
 from src.vision.detector import Detection
+from src.vision.remote_yolo import RemoteInferenceError, RemoteYOLO
 from src.vision.smoother import MovingMedian
 
 
@@ -139,8 +140,11 @@ class LiveCamera:
                 return False
             if detection is None and self.inference_state == "running":
                 return False
-            if self.published is not None and frame.captured_at <= self.published.captured_at:
-                return False
+            if self.published is not None:
+                if frame.captured_at < self.published.captured_at:
+                    return False
+                if frame.captured_at == self.published.captured_at and (detection is None or self.published.raw_count is not None):
+                    return False
             self.published = PublishedFrame(jpeg, frame.captured_at, frame.observed_at,
                                             detection.raw_count if detection is not None else None,
                                             median_count, detection.inference_ms if detection is not None else None)
@@ -210,10 +214,11 @@ class LiveCamera:
         try:
             started = time.monotonic()
             self.detector.warmup()
-            print(f"Model load and warmup: {time.monotonic() - started:.3f}s", flush=True)
-            with self.condition:
-                self.inference_state = "running"
-            previous_sequence, next_run = -1, 0.0
+            if not isinstance(self.detector, RemoteYOLO):
+                print(f"Model load and warmup: {time.monotonic() - started:.3f}s", flush=True)
+                with self.condition:
+                    self.inference_state = "running"
+            previous_sequence, next_run, retry = -1, 0.0, 1
             while not self.stop.is_set():
                 self.stop.wait(max(0, next_run - time.monotonic()))
                 with self.condition:
@@ -228,7 +233,27 @@ class LiveCamera:
                 if time.monotonic() - frame.captured_at >= self.max_frame_age:
                     continue
                 next_run = time.monotonic() + 1 / self.inference_fps
-                self.publish(frame, self.detector.detect(frame.image))
+                try:
+                    result = self.detector.detect(frame.image)
+                    if isinstance(self.detector, RemoteYOLO) and time.monotonic() - frame.captured_at >= self.max_frame_age:
+                        raise RemoteInferenceError()
+                except RemoteInferenceError as error:
+                    with self.condition:
+                        self.inference_state = "error"
+                        self.published = None
+                        self._median = MovingMedian(5)
+                        self._median_slot = -1
+                        self._inference_times.clear()
+                        self.condition.notify_all()
+                    next_run = max(next_run, time.monotonic() + max(retry, error.retry_after))
+                    retry = min(16, retry * 2)
+                    continue
+                retry = 1
+                with self.condition:
+                    if frame.generation != self.generation:
+                        continue
+                    self.inference_state = "running"
+                self.publish(frame, result)
         except Exception as error:
             with self.condition:
                 self.inference_state = "error"

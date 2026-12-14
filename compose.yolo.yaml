@@ -1,0 +1,15 @@
+# Use with compose.yaml for a local RTSP source and an external detector.
+services:
+  smartlab-core:
+    command: ["--remote-yolo", "--inference-fps", "${YOLO_FPS:-2}"]
+    environment:
+      CAMERA_RTSP_URL: ${CAMERA_RTSP_URL:-rtsp://mediamtx:8554/lab}
+      YOLO_API_URL: ${YOLO_API_URL:?Set the private or HTTPS detection endpoint}
+      YOLO_API_KEY_FILE: /run/secrets/yolo_key
+    secrets: [yolo_key]
+  smartlab-recorder:
+    environment:
+      CAMERA_RTSP_URL: ${CAMERA_RTSP_URL:-rtsp://mediamtx:8554/lab}
+secrets:
+  yolo_key:
+    file: ${YOLO_API_KEY_FILE:?Set the path to the key file outside the repository}
